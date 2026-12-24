@@ -89,6 +89,89 @@ public abstract class Parser<out T> {
     }
 
     /**
+     * Generates a compact, standard EBNF grammar with optional intro, category headers, and
+     * configurable rule description comments.
+     *
+     * @param intro Optional introductory text emitted at the top as an EBNF comment.
+     * @param comments Controls how rule descriptions are included as EBNF comments (default: [EbnfCommentMode.FIRST_LINE]).
+     * @param categoryOrder Optional explicit ordering for rule categories.
+     * @param categoryDescriptions Optional descriptions emitted below matching category headers.
+     */
+    public fun syntaxTreeEbnf(
+        intro: String? = null,
+        comments: EbnfCommentMode = EbnfCommentMode.FIRST_LINE,
+        categoryOrder: List<String> = emptyList(),
+        categoryDescriptions: Map<String, String> = emptyMap(),
+    ): String {
+        val rules = grammarRules()
+        val trimmedIntro = intro?.trim()?.takeIf { it.isNotEmpty() }
+
+        if (rules.isEmpty()) {
+            return if (trimmedIntro != null) "${formatEbnfComment(trimmedIntro)}\n" else ""
+        }
+
+        val hasCategories = rules.any { it.category != null }
+        return buildString {
+            if (trimmedIntro != null) {
+                append(formatEbnfComment(trimmedIntro)).append("\n\n")
+            }
+
+            if (!hasCategories) {
+                appendEbnfRules(rules, comments, hasPrecedingHeader = false)
+                return@buildString
+            }
+
+            val grouped = groupRulesByCategory(rules, categoryOrder)
+            grouped.entries.forEachIndexed { groupIdx, (cat, catRules) ->
+                if (groupIdx > 0) append("\n")
+                val hasHeader = cat != null
+                if (cat != null) {
+                    append(formatEbnfComment("=== $cat ===")).append("\n")
+                    categoryDescriptions[cat]?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        append(formatEbnfComment(it)).append("\n")
+                    }
+                }
+                appendEbnfRules(catRules, comments, hasPrecedingHeader = hasHeader)
+            }
+        }
+    }
+
+    private fun StringBuilder.appendEbnfRules(
+        rules: List<GrammarRule>,
+        comments: EbnfCommentMode,
+        hasPrecedingHeader: Boolean,
+    ) {
+        rules.forEachIndexed { idx, rule ->
+            val comment = extractEbnfComment(rule.description, comments)
+            if (comment != null) {
+                if (idx > 0 || hasPrecedingHeader) {
+                    append("\n")
+                }
+                append(formatEbnfComment(comment)).append("\n")
+            }
+            append(rule.toEbnf()).append("\n")
+        }
+    }
+
+    private fun extractEbnfComment(description: String?, mode: EbnfCommentMode): String? = when (mode) {
+        EbnfCommentMode.NONE -> null
+        EbnfCommentMode.FIRST_LINE -> firstNonBlankLine(description)
+        EbnfCommentMode.FULL -> description?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    private fun formatEbnfComment(text: String): String {
+        val normalized = text.replace("\r\n", "\n").trim().replace("*)", "* )")
+        return if ('\n' in normalized) {
+            "(*\n$normalized\n*)"
+        } else {
+            "(* $normalized *)"
+        }
+    }
+
+    private fun firstNonBlankLine(text: String?): String? =
+        text?.lines()?.firstOrNull { it.isNotBlank() }?.trim()
+
+    /**
      * Generates structured Markdown documentation of the grammar, suitable for documentation or prompts.
      *
      * @param title Optional document title.
@@ -163,7 +246,7 @@ public abstract class Parser<out T> {
 
     private fun StringBuilder.appendRuleTocEntry(rule: GrammarRule) {
         append("- [`").append(rule.name).append("`](#").append(rule.name.lowercase()).append(")")
-        val firstLine = rule.description?.lines()?.firstOrNull { it.isNotBlank() }?.trim()
+        val firstLine = firstNonBlankLine(rule.description)
         if (!firstLine.isNullOrEmpty()) {
             append(": ").append(firstLine)
         }

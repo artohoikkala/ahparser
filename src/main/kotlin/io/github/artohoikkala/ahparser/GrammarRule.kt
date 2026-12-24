@@ -6,7 +6,7 @@ package io.github.artohoikkala.ahparser
  * @property name The rule identifier (e.g. "row" or "book").
  * @property definition The EBNF definition of the rule (e.g. "prefix stage book ...").
  * @property description An optional human- or AI-readable description.
- * @property category Optional grouping category for Markdown documentation.
+ * @property category Optional grouping category for generated documentation.
  */
 public data class GrammarRule(
     public val name: String,
