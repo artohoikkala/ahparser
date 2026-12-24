@@ -16,7 +16,7 @@ AHParser is designed for building robust recursive-descent parsers with backtrac
 - **Expressive DSL**: Familiar combinators such as `plain`, `regex`, `lineEnd`, `seq`, `and`, `or`, `any`, `opt`, `many0`, `many1`, `peek`, and `notPeek`.
 - **Automatic Backtracking**: Combinators automatically rewind the cursor, context, and transient diagnostics when a branch fails.
 - **Diagnostics & Recovery**: Integrated tracking of line numbers, row types, warnings, and errors via `ParseContext` and `ParseIssues`, plus declarative recovery combinators (`expect`, `expectOrNull`, `expectBoundary`, `recover`, `diagnostic`).
-- **First-Class Self-Documentation**: Grammar rules can be annotated with descriptions and categories, then exported as pure EBNF (`syntaxTree()`) or structured Markdown (`syntaxTreeMarkdown()`).
+- **First-Class Self-Documentation**: Grammar rules can be annotated with descriptions and categories, then exported as pure EBNF (`syntaxTree()`), compact documented EBNF (`syntaxTreeEbnf()`), or structured Markdown (`syntaxTreeMarkdown()`).
 
 ---
 
@@ -270,7 +270,33 @@ verb = 'GET'
 path = /[a-z0-9/]+/
 ```
 
-### 2. Generating Markdown Documentation (`syntaxTreeMarkdown(...)`)
+### 2. Generating Compact Documented EBNF (`syntaxTreeEbnf(...)`)
+
+For a token-efficient, standard EBNF representation (for example, as a concise reference for developers or AI agents), use `syntaxTreeEbnf(...)` with `EbnfCommentMode` (`NONE`, `FIRST_LINE`, or `FULL`):
+
+```kotlin
+val compact = CommandParser.syntaxTreeEbnf(
+    intro = "API Grammar Specification",
+    comments = EbnfCommentMode.FIRST_LINE
+)
+println(compact)
+```
+
+**Output:**
+```ebnf
+(* API Grammar Specification *)
+
+(* HTTP request line command. *)
+command = verb ' ' path
+
+(* HTTP request method *)
+verb = 'GET'
+
+(* URI resource path *)
+path = /[a-z0-9/]+/
+```
+
+### 3. Generating Markdown Documentation (`syntaxTreeMarkdown(...)`)
 
 ```kotlin
 val markdown = CommandParser.syntaxTreeMarkdown(
