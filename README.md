@@ -28,7 +28,7 @@ AHParser targets **JVM 17+** and is published to Maven Central.
 
 ```kotlin
 dependencies {
-    implementation("io.github.artohoikkala:ahparser:0.1.0")
+    implementation("io.github.artohoikkala:ahparser:0.2.0")
 }
 ```
 
@@ -36,7 +36,7 @@ dependencies {
 
 ```groovy
 dependencies {
-    implementation 'io.github.artohoikkala:ahparser:0.1.0'
+    implementation 'io.github.artohoikkala:ahparser:0.2.0'
 }
 ```
 
@@ -46,7 +46,7 @@ dependencies {
 <dependency>
     <groupId>io.github.artohoikkala</groupId>
     <artifactId>ahparser</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
